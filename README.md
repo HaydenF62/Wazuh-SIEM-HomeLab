@@ -12,11 +12,20 @@ VirtualBox Lab where I use Wazuh to monitor Windows Machines and create custom d
 
 ## File Integrity Monitoring
 
-I configured Wazuh to monitor the Documents folder on Windows Server 2022, then created, edited and deleted `test doc.txt` to confirm each change raised an alert.
+Configured Wazuh to monitor the Documents folder on Windows Server 2022, then created, edited and deleted `test doc.txt` to confirm each change raised an alert.
+
+
+The Documents folder was added to the agent's 'ossec.conf' file with real-time monitoring, so changes do not have to wait to be reported for the 12-hour scheduled scan.
+
+<img src="Screenshots/Configure_Screenshot.png" alt="Config settings showing enabled real-time monitoring for the vboxuser Documents folder">
+
+
+To test the configuration, I created, edited, and deleted 'test doc.txt' in the Documents folder. Wazuh raised an alert for each action, shown below.
+
+<img src="Screenshots/Alerts_for_File_Integrity.png" alt="Alert Dashboard showing 'test doc.txt' being created, modified, and deleted">
 
 | Action | Rule ID | Level |
 |---|---|---|
 | File added | 554 | 5 |
 | File modified | 550 | 7 |
 | File deleted | 553 | 7 |
-
