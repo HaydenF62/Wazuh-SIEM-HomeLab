@@ -1,4 +1,4 @@
-# Wazuh SIEM HomeLab
+# Wazuh SIEM Home Lab
 VirtualBox Lab where I use Wazuh to monitor Windows Machines and create custom detection rules. I built this lab to give me hands-on practice with SOC basics, troubleshoot problems to gain a better understanding, and to utilize what I have learned in my courses. It runs in VirtualBox with Wazuh on an Ubuntu VM collecting logs from Windows Server 2022 and Windows 10 VMs. I enabled file integrity monitoring, and wrote custom rules for new user creation by unauthorized accounts and repeated failed sign-ons. This write-up covers my setup, how the detections work, the problems I solved along the way, and what I learned.
 
 ## Lab Setup
@@ -15,7 +15,7 @@ VirtualBox Lab where I use Wazuh to monitor Windows Machines and create custom d
 I configured Wazuh to monitor the Documents folder on Windows Server 2022, then created, edited and deleted `test doc.txt` to confirm each change raised an alert.
 
 
-I then added the Documents folder was added to the agent's 'ossec.conf' file with real-time monitoring, so changes are immediately reported instead of waiting for the 12-hour scheduled scan.
+I then added the Documents folder to the agent's 'ossec.conf' file with real-time monitoring, so changes are immediately reported instead of waiting for the 12-hour scheduled scan.
 
 <img src="Screenshots/Configure_Screenshot.png" alt="Config settings showing enabled real-time monitoring for the vboxuser Documents folder">
 
@@ -29,3 +29,62 @@ To test the configuration, I created, edited, and deleted `test doc.txt` in the 
 | File added | 554 | 5 |
 | File modified | 550 | 7 |
 | File deleted | 553 | 7 |
+
+## Detections
+
+I wrote two custom rules in `local_rules.xml` on the Ubuntu VM.
+
+### Rule 100101: Unauthorized User Creation
+
+**What it detects:** A new user created by any account other than `vboxuser` (event 4720).
+
+**MITRE ATT&CK:** T1136 (Create Account)
+
+**How I tested it:** 
+1. Created a second account on the Windows Server 2022 VM and added it to the **Administrators** group so it could have account creation privileges.
+2. Signed in to second account and created a test user.
+3. Confirmed rule 100101 alert fired in Wazuh dashboard.
+4. Deleted the test user and removed the second account from the **Administrators** group.
+
+```xml
+<group name="windows,security,">
+  <rule id="100101" level="8">
+    <if_sid>60109</if_sid>
+    <field name="win.system.eventID">^4720$</field>
+    <field name="win.eventdata.subjectUserName" negate="yes">^vboxuser$</field>
+    <description>New User Created From Unauthorized Account</description>
+    <mitre>
+      <id>T1136</id>
+    </mitre>
+  </rule>
+</group>
+```
+
+<img src="Screenshots/New_User_Created_Alert.png" alt="Alert Dashboard showing a new user created by an unauthorized account on Windows Server 2022">
+
+### Rule 100102: Repeated Failed Sign-ons
+
+**What it detects:** Five failed sign-ons within 2 minutes (event 4625)
+
+**MITRE ATT&CK:** T1110 (Brute Force)
+
+**How I tested it:**
+1. Loaded Windows Server 2022 VM to sign-on window.
+2. Incorrectly typed my password in 5 times within 2 minutes.
+3. Confirmed rule 100102 fired in Wazuh dashboard.
+4. Repeated steps 1-3 for my Windows 10 agent.
+
+```xml
+<group name="windows,security,">
+  <rule id="100102" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>60122</if_matched_sid>
+    <field name="win.system.eventID">^4625$</field>
+    <description>Multiple Failures Of Account Sign-on</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+  </rule>
+</group>
+```
+
+<img src="Screenshots/Failed_Sign-on_Dashboard.png" alt="Alert Dashboard showing repeated failed sign-ons followed by rule 100102 on Windows Server 2022 and Windows 10 Desktop">
