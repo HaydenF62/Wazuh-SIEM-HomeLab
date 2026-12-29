@@ -88,3 +88,17 @@ I wrote two custom rules in `local_rules.xml` on the Ubuntu VM.
 ```
 
 <img src="Screenshots/Failed_Sign-on_Dashboard.png" alt="Alert Dashboard showing repeated failed sign-ons followed by rule 100102 on Windows Server 2022 and Windows 10 Desktop">
+
+## Troubleshooting
+
+**Server agent would not connect:** Switching the VMs to bridged networking fixed it.
+
+**Manager VM was slow and froze:** Giving the Ubuntu VM that runs the Wazuh manager more CPU cores and memory helped with this issue.
+
+## What I Learned
+
+- How custom rules build on Wazuh's built-in rules. One of the rules adds a check for who created the account and the other counts frequent failed sign-ons.
+- How to use frequency and timeframe in a rule, so repeated failed sign-ons within 120 seconds raise one higher-level alert instead of only separate low-level ones.
+- How real-time monitoring reports file changes immediately instead of waiting for the scheduled scan.
+- How bridged networking puts VMs on the same network, which allows my agents and manager to reach each other.
+
